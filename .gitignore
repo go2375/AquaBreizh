@@ -1,0 +1,21 @@
+# Environnement virtuel Python
+.venv/
+
+# Cache Python et tests
+__pycache__/
+.pytest_cache/
+.coverage
+coverage.xml
+
+# Secrets
+.env
+
+# Configuration, données et suivi des essais
+config/
+data/
+database/
+mlruns/
+
+# Notebooks
+notebooks/mlflow.db
+notebooks/
