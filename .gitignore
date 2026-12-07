@@ -14,7 +14,9 @@ coverage.xml
 config/
 data/
 database/
+logs/
 mlruns/
+reports/
 
 # Notebooks
 notebooks/mlflow.db
