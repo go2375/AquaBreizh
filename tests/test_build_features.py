@@ -94,3 +94,11 @@ def test_le_tableau_recu_n_est_pas_modifie():
     copie = base.copy()
     construire_variables(base)
     pd.testing.assert_frame_equal(base, copie)
+
+
+def test_les_stations_exclues_sont_retirees_et_les_autres_gardees():
+    from features.build_features import exclure_stations
+    tableau = pd.DataFrame({"code_bss": ["A", "A", "B"], "date": pd.to_datetime(["2020-01-01", "2020-01-02", "2020-01-01"])})
+    resultat = exclure_stations(tableau, {"A": "test"})
+    assert resultat["code_bss"].tolist() == ["B"]
+    assert len(tableau) == 3
