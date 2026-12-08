@@ -23,6 +23,12 @@ GROUPES DE VARIABLES (pour l'ablation du benchmark)
 Voir GROUPES_VARIABLES en bas de la partie 1 : le benchmark ajoute ou retire
 un groupe entier pour mesurer ce qu'il apporte.
 
+STATIONS EXCLUES
+---------------
+Les stations écartées par l'EDA (STATIONS_EXCLUES, avec leur raison) sont retirées
+ici, et seulement ici : dataset_base.parquet les garde, features.parquet non.
+Le benchmark, le modèle et l'application lisent features.parquet.
+
 Ce qui n'est PAS calculé ici, volontairement : les normales et les écarts à la
 normale. Elles doivent être calculées sur la seule période d'entraînement,
 donc au moment de l'entraînement, sinon elles utiliseraient le futur.
@@ -52,6 +58,12 @@ FENETRES_METEO_JOURS = (7, 30, 60, 90)
 PART_MINIMALE_JOURS_CONNUS = 0.8
 # Indice de pluie antérieure (veille : Ebtehaj et al.) : chaque jour passé compte 0,94 fois moins.
 COEFFICIENT_PLUIE_ANTERIEURE = 0.94
+
+# Stations exclues de la modélisation, avec leur raison (décision prise dans l'EDA, partie 2.3).
+# dataset_base.parquet les garde toutes : l'EDA doit pouvoir montrer pourquoi on les exclut.
+STATIONS_EXCLUES = {
+    "03514X0081/PZ": "arrêtée le 30/06/2012 : aucune donnée en validation ni en test, complétude 44 %",
+}
 
 # Nomenclature BDLISA du Sandre (codes entiers -> libellés).
 LIBELLES_THEME = {1: "Alluvial", 2: "Sédimentaire", 3: "Socle", 4: "Plissé", 5: "Volcanisme"}
@@ -225,9 +237,20 @@ def ajouter_cibles(tableau: pd.DataFrame) -> pd.DataFrame:
 # 6. PROGRAMME PRINCIPAL
 # ============================================================
 
-def construire_variables(tableau: pd.DataFrame) -> pd.DataFrame:
+def exclure_stations(tableau: pd.DataFrame, exclues: dict[str, str] = STATIONS_EXCLUES) -> pd.DataFrame:
+    """Retire les stations écartées par l'EDA, et journalise chacune avec sa raison."""
+    presentes = set(tableau["code_bss"].astype(str))
+    for code, raison in exclues.items():
+        if code in presentes:
+            journal.info("Station exclue : %s (%s)", code, raison)
+        else:
+            journal.warning("Station à exclure absente des données : %s", code)
+    return tableau[~tableau["code_bss"].astype(str).isin(exclues)]
+
+
+def construire_variables(tableau: pd.DataFrame, exclues: dict[str, str] = STATIONS_EXCLUES) -> pd.DataFrame:
     """Enchaîne toutes les étapes, dans un ordre sans dépendance cachée."""
-    tableau = tableau.copy()  # on ne modifie jamais le tableau reçu
+    tableau = exclure_stations(tableau, exclues).copy()  # on ne modifie jamais le tableau reçu
     tableau["date"] = pd.to_datetime(tableau["date"])
     tableau = tableau.sort_values(["code_bss", "date"]).reset_index(drop=True)
     verifier_calendrier(tableau)
@@ -236,7 +259,8 @@ def construire_variables(tableau: pd.DataFrame) -> pd.DataFrame:
                   ajouter_indice_pluie_anterieure, ajouter_humidite_sol, ajouter_libelles_bdlisa, ajouter_cibles):
         tableau = etape(tableau)
 
-    tableau["code_bss"] = tableau["code_bss"].astype("category")
+    # astype(str) d'abord : une station exclue ne doit pas rester comme catégorie vide
+    tableau["code_bss"] = tableau["code_bss"].astype(str).astype("category")
     return tableau
 
 
