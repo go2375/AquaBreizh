@@ -49,3 +49,78 @@ Décisions prises après l'EDA (`notebooks/01_eda_aquabreizh.ipynb`).
 - Battre la persistance d'au moins **10 %** dans au moins **2 régimes sur 3** (normal, bas, très bas).
 - Fourchette 5 %-95 % qui contient **entre 80 % et 100 %** des valeurs réelles.
 - Si aucune configuration ne passe la règle, je garde la persistance et je l'écris.
+
+## 2026-12-07 — — Décisions issues du benchmark et choix du modèle
+
+Source : `notebooks/02_benchmark.ipynb`, parties 10 et 11. Données arrêtées au 03/09/2026, 56 stations.
+
+### 7. Modèles comparés
+
+- Références : persistance et normale mensuelle (calculée sur l'entraînement).
+- XGBoost en régression quantile (5 %, 50 %, 95 %), 5 configurations d'ablation cumulatives :
+  socle, + météo, + humidité du sol, + statique, + identifiant de la station.
+- Prophet, un modèle par station, ancré sur le niveau du jour.
+- Chronos-2 non évalué : explicabilité faible.
+- Tous les modèles sont évalués sur les mêmes lignes (8 190 à J+7, 8 132 à J+14, 8 023 à J+30,
+  dont 765 en régime très bas à J+30).
+
+### 8. Résultats sur la validation
+
+| Modèle | Erreur J+7 | Erreur J+14 | Erreur J+30 | Gain sur la persistance | Couverture |
+|---|---|---|---|---|---|
+| Persistance | 0,235 m | 0,393 m | 0,643 m | – | – |
+| Normale mensuelle | 0,621 m | 0,622 m | 0,622 m | −165 % à +3 % | – |
+| XGBoost socle | 0,188 m | 0,317 m | 0,480 m | 19 à 25 % | 0,90 à 0,91 |
+| XGBoost + statique + station | 0,177 m | 0,295 m | 0,443 m | 25 à 31 % | 0,89 à 0,91 |
+| Prophet | 0,210 m | 0,333 m | 0,473 m | 11 à 27 % | 0,98 à 0,996 |
+
+- Toutes les configurations XGBoost passent la règle aux trois horizons (gain de 19 à 31 %,
+  3 régimes sur 3, couverture de 0,89 à 0,92).
+- Prophet passe aussi (2 régimes sur 3 à J+7, son gain en régime normal étant de 7,8 % à J+7), mais il est moins précis que toutes les configurations XGBoost à J+7 et J+14. Sa fourchette est trop prudente (couverture de 0,98 à 0,996).
+- Pour XGBoost, les gains sont les plus forts en régimes bas et très bas (jusqu'à 55 % à J+30).
+
+### 9. Ablation
+
+| Groupe ajouté | Apport, en points de gain |
+|---|---|
+| Météo | +0,4 à +1,3 |
+| Humidité du sol | +0,2 à +0,7 |
+| Statique (BDLISA, artificialisation) | +0,8 à +1,2 |
+| Identifiant de la station | +2,5 à +3,9 |
+
+- L'hypothèse de l'EDA (décision 6) n'est pas confirmée : la météo n'améliore pas l'erreur des
+  nappes inertielles.
+- `etp_7j` est la variable la plus utilisée, mais elle est remplaçable par la saison (sin, cos) :
+  l'importance ne prouve pas l'apport, l'ablation si.
+- Limite : l'ablation est cumulative ; la combinaison « socle + statique + station », sans météo,
+  n'a pas été évaluée.
+
+### 10. Choix du modèle
+
+- **Retenu : XGBoost + statique + station.**
+- **Justification :** XGBoost est meilleur dans tous
+  les régimes, toutes les saisons et toutes les classes de nappe, à tous les horizons, avec une
+  couverture correcte. C'est le cas dans les 21 cas évalués (3 horizons × 7 découpages), avec une erreur réduite de 6 à 8 % par rapport à XGBoost socle.
+- **Contreparties :** 4 sources nécessaires (Hub'Eau, Open-Meteo, BDLISA, CORINE) ; une nouvelle
+  station demande un réentraînement (la variable `code_bss` ne connaît que les 56 stations).
+- **Secours :** XGBoost socle (Hub'Eau seulement), si une source manque en production.
+- Ce choix est commité avant l'ouverture du test.
+
+### 11. Test final (2025-2026, ouvert une seule fois)
+
+
+- Date d'ouverture : À COMPLÉTER
+- XGBoost + statique + station : gain de … à … %, couverture de … à … ; règle tenue à … horizons sur 3.
+- XGBoost socle (secours) : gain de … à … %, couverture de … à … .
+- Commentaire (en particulier sur la sécheresse de 2026) : …
+
+## 11. Test final (2025-2026, ouvert une seule fois)
+
+- Date d'effectuation : 07/12/2026, après le commit de la décision.
+- XGBoost + statique + station : gain de 31 à 47 % sur la persistance (31,1 % à J+7, 35,5 % à J+14, 47,2 % à J+30), couverture de 0,90 à 0,91 ; règle tenue aux 3 horizons sur 3 (3 régimes sur 3 partout).
+- XGBoost socle (secours) : gain de 28 à 37 % (27,7 % à J+7, 30,8 % à J+14, 36,9 % à J+30),
+  couverture de 0,91 ; règle tenue aux 3 horizons.
+- Commentaire :
+    - la fourchette reste bien calibrée sur des données jamais vues (couverture de 0,90 à 0,91) ;
+  - limite : les données s'arrêtent le 03/09/2026, donc les dernières prévisions évaluées à J+30
+    partent début août. Le test couvre la montée de la sécheresse de 2026, mais pas son creux complet de septembre-octobre.
