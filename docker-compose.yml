@@ -1,0 +1,18 @@
+services:                                  # La liste des conteneurs à lancer
+  mlflow:                                  # Le nom de notre conteneur : « mlflow »
+    build:                                 # On fabrique l'image nous-mêmes…
+      context: .                           # …à partir du dossier du projet (« . » = ici)…
+      dockerfile: docker/Dockerfile.mlflow # …en suivant cette recette
+    container_name: aquabreizh-mlflow      # Le nom du conteneur, pour le retrouver facilement
+    env_file: .env                         # Charge les secrets du fichier .env (hors de Git)
+    environment:                           # Variables passées à MLflow :
+      MLFLOW_AUTH_CONFIG_PATH: /config/mlflow_auth.ini   # où trouver la config des comptes
+    volumes:                               # Ce qui est partagé avec votre ordinateur :
+      - ./config/mlflow_auth.ini:/config/mlflow_auth.ini:ro   # le fichier des comptes, en lecture seule
+      - mlflow_donnees:/mlflow             # un espace de stockage qui garde les données
+    ports:                                 # Comment y accéder :
+      - "127.0.0.1:5000:5000"              # http://localhost:5000, depuis votre machine seulement
+    restart: unless-stopped                # Redémarre tout seul s'il plante
+
+volumes:                                   # Déclaration des espaces de stockage :
+  mlflow_donnees:                          # celui utilisé plus haut, géré par Docker

@@ -9,9 +9,9 @@ coverage.xml
 
 # Secrets
 .env
+config/mlflow_auth.ini
 
 # Configuration, données et suivi des essais
-config/
 data/
 database/
 logs/
