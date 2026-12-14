@@ -1,0 +1,8 @@
+# Serveur MLflow AquaBreizh : image officielle + authentification + métriques Prometheus
+FROM ghcr.io/mlflow/mlflow:v3.10.1
+RUN pip install --no-cache-dir "mlflow[auth]==3.10.1" "prometheus-flask-exporter==0.23.2"
+WORKDIR /mlflow
+EXPOSE 5000
+CMD ["mlflow", "server", "--app-name", "basic-auth", "--host", "0.0.0.0", "--port", "5000", \
+     "--backend-store-uri", "sqlite:////mlflow/mlflow.db", "--artifacts-destination", "/mlflow/artefacts", \
+     "--expose-prometheus", "/tmp/mlflow-metriques"]
