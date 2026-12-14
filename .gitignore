@@ -17,6 +17,7 @@ database/
 logs/
 mlruns/
 reports/
+/models/
 
 # Notebooks
 notebooks/mlflow.db

@@ -7,12 +7,24 @@ services:                                  # La liste des conteneurs à lancer
     env_file: .env                         # Charge les secrets du fichier .env (hors de Git)
     environment:                           # Variables passées à MLflow :
       MLFLOW_AUTH_CONFIG_PATH: /config/mlflow_auth.ini   # où trouver la config des comptes
+      MLFLOW_DISABLE_TELEMETRY: "true"     # NOUVEAU : aucune statistique envoyée à l'éditeur
     volumes:                               # Ce qui est partagé avec votre ordinateur :
       - ./config/mlflow_auth.ini:/config/mlflow_auth.ini:ro   # le fichier des comptes, en lecture seule
       - mlflow_donnees:/mlflow             # un espace de stockage qui garde les données
     ports:                                 # Comment y accéder :
       - "127.0.0.1:5000:5000"              # http://localhost:5000, depuis votre machine seulement
     restart: unless-stopped                # Redémarre tout seul s'il plante
+    healthcheck:                           # NOUVEAU : Docker vérifie que MLflow répond
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=4)"]
+      interval: 30s                        # toutes les 30 secondes
+      timeout: 5s                          # réponse attendue en moins de 5 secondes
+      retries: 3                           # « unhealthy » après 3 échecs de suite
+      start_period: 30s                    # temps laissé au démarrage avant de juger
+    logging:                               # NOUVEAU : journaux limités, le disque ne se remplit pas
+      driver: json-file
+      options:
+        max-size: "10m"                    # 10 Mo par fichier de journal…
+        max-file: "3"                      # …et 3 fichiers au plus
 
 volumes:                                   # Déclaration des espaces de stockage :
   mlflow_donnees:                          # celui utilisé plus haut, géré par Docker
