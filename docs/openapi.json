@@ -1,0 +1,916 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API AquaBreizh",
+    "description": "Prévision des niveaux de nappes du Pays de Brest à J+7, J+14 et J+30, avec une fourchette à 90 %. Authentification : jeton JWT (Bearer) obtenu sur /v1/auth/jeton.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/sante": {
+      "get": {
+        "tags": [
+          "Supervision"
+        ],
+        "summary": "État de l'API (public, pour le monitorage)",
+        "operationId": "sante_v1_sante_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sante"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/jeton": {
+      "post": {
+        "tags": [
+          "Authentification"
+        ],
+        "summary": "Obtenir un jeton d'accès (OAuth2, mot de passe)",
+        "operationId": "obtenir_jeton_v1_auth_jeton_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_obtenir_jeton_v1_auth_jeton_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Jeton"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Identifiants incorrects",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de tentatives",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/stations": {
+      "get": {
+        "tags": [
+          "Prévision"
+        ],
+        "summary": "Stations connues du modèle",
+        "operationId": "lister_stations_v1_stations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Station"
+                  },
+                  "type": "array",
+                  "title": "Response Lister Stations V1 Stations Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/previsions": {
+      "get": {
+        "tags": [
+          "Prévision"
+        ],
+        "summary": "Prévisions J+7, J+14 et J+30 d'une station, avec la fourchette à 90 %",
+        "operationId": "prevoir_v1_previsions_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code_bss",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9/_.\\-]{1,40}$",
+              "description": "Code BSS de la station",
+              "examples": [
+                "02762X0012/S1"
+              ],
+              "title": "Code Bss"
+            },
+            "description": "Code BSS de la station"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prevision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Station inconnue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/explications": {
+      "get": {
+        "tags": [
+          "Prévision"
+        ],
+        "summary": "Variables qui pèsent le plus sur la prévision (SHAP)",
+        "operationId": "expliquer_v1_explications_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code_bss",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9/_.\\-]{1,40}$",
+              "description": "Code BSS de la station",
+              "examples": [
+                "02762X0012/S1"
+              ],
+              "title": "Code Bss"
+            },
+            "description": "Code BSS de la station"
+          },
+          {
+            "name": "horizon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "Horizon en jours : 7, 14 ou 30",
+              "default": 30,
+              "title": "Horizon"
+            },
+            "description": "Horizon en jours : 7, 14 ou 30"
+          },
+          {
+            "name": "nombre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "description": "Nombre de variables détaillées",
+              "default": 5,
+              "title": "Nombre"
+            },
+            "description": "Nombre de variables détaillées"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Explication"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Station inconnue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/modele": {
+      "get": {
+        "tags": [
+          "Modèle"
+        ],
+        "summary": "Version, date d'entraînement et scores de test du modèle",
+        "operationId": "informations_modele_v1_modele_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfosModele"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/modele/recharger": {
+      "post": {
+        "tags": [
+          "Modèle"
+        ],
+        "summary": "Recharger le modèle et les données (administrateurs)",
+        "operationId": "recharger_modele_v1_modele_recharger_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfosModele"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Droit insuffisant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Body_obtenir_jeton_v1_auth_jeton_post": {
+        "properties": {
+          "grant_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^password$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Type"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "title": "Password"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "default": ""
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "format": "password",
+            "title": "Client Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "Body_obtenir_jeton_v1_auth_jeton_post"
+      },
+      "Contribution": {
+        "properties": {
+          "variable": {
+            "type": "string",
+            "title": "Variable",
+            "examples": [
+              "tendance_7j"
+            ]
+          },
+          "contribution_m": {
+            "type": "number",
+            "title": "Contribution M",
+            "description": "Effet sur la prévision, en mètres (positif : fait monter)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "variable",
+          "contribution_m"
+        ],
+        "title": "Contribution"
+      },
+      "Erreur": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {},
+                "type": "array"
+              }
+            ],
+            "title": "Detail",
+            "examples": [
+              "Authentification requise"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "Erreur"
+      },
+      "Explication": {
+        "properties": {
+          "code_bss": {
+            "type": "string",
+            "title": "Code Bss"
+          },
+          "horizon_jours": {
+            "type": "integer",
+            "title": "Horizon Jours"
+          },
+          "niveau_actuel_m": {
+            "type": "number",
+            "title": "Niveau Actuel M"
+          },
+          "base_m": {
+            "type": "number",
+            "title": "Base M",
+            "description": "Variation moyenne apprise par le modèle"
+          },
+          "contributions": {
+            "items": {
+              "$ref": "#/components/schemas/Contribution"
+            },
+            "type": "array",
+            "title": "Contributions"
+          },
+          "niveau_prevu_m": {
+            "type": "number",
+            "title": "Niveau Prevu M",
+            "description": "niveau actuel + base + somme des contributions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code_bss",
+          "horizon_jours",
+          "niveau_actuel_m",
+          "base_m",
+          "contributions",
+          "niveau_prevu_m"
+        ],
+        "title": "Explication"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InfosModele": {
+        "properties": {
+          "configuration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configuration"
+          },
+          "entraine_le": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entraine Le"
+          },
+          "derniere_date_apprise": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Derniere Date Apprise"
+          },
+          "horizons": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizons"
+          },
+          "quantiles": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantiles"
+          },
+          "arbres_par_horizon": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arbres Par Horizon"
+          },
+          "nb_stations": {
+            "type": "integer",
+            "title": "Nb Stations"
+          },
+          "scores_test": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Scores Test"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configuration",
+          "entraine_le",
+          "derniere_date_apprise",
+          "horizons",
+          "quantiles",
+          "arbres_par_horizon",
+          "nb_stations",
+          "scores_test"
+        ],
+        "title": "InfosModele"
+      },
+      "Jeton": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "examples": [
+              "bearer"
+            ]
+          },
+          "expire_dans_secondes": {
+            "type": "integer",
+            "title": "Expire Dans Secondes",
+            "examples": [
+              1800
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "token_type",
+          "expire_dans_secondes"
+        ],
+        "title": "Jeton"
+      },
+      "Prevision": {
+        "properties": {
+          "code_bss": {
+            "type": "string",
+            "title": "Code Bss"
+          },
+          "date_origine": {
+            "type": "string",
+            "format": "date",
+            "title": "Date Origine",
+            "description": "Date des dernières données utilisées"
+          },
+          "niveau_actuel_m": {
+            "type": "number",
+            "title": "Niveau Actuel M"
+          },
+          "configuration": {
+            "type": "string",
+            "title": "Configuration",
+            "examples": [
+              "retenu"
+            ]
+          },
+          "previsions": {
+            "items": {
+              "$ref": "#/components/schemas/PrevisionHorizon"
+            },
+            "type": "array",
+            "title": "Previsions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code_bss",
+          "date_origine",
+          "niveau_actuel_m",
+          "configuration",
+          "previsions"
+        ],
+        "title": "Prevision"
+      },
+      "PrevisionHorizon": {
+        "properties": {
+          "horizon_jours": {
+            "type": "integer",
+            "title": "Horizon Jours",
+            "examples": [
+              30
+            ]
+          },
+          "date_cible": {
+            "type": "string",
+            "format": "date",
+            "title": "Date Cible"
+          },
+          "niveau_prevu_m": {
+            "type": "number",
+            "title": "Niveau Prevu M",
+            "description": "Prévision médiane, en mètres"
+          },
+          "borne_basse_m": {
+            "type": "number",
+            "title": "Borne Basse M",
+            "description": "Bas de la fourchette à 90 % (quantile 0,05)"
+          },
+          "borne_haute_m": {
+            "type": "number",
+            "title": "Borne Haute M",
+            "description": "Haut de la fourchette à 90 % (quantile 0,95)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizon_jours",
+          "date_cible",
+          "niveau_prevu_m",
+          "borne_basse_m",
+          "borne_haute_m"
+        ],
+        "title": "PrevisionHorizon"
+      },
+      "Sante": {
+        "properties": {
+          "statut": {
+            "type": "string",
+            "title": "Statut",
+            "examples": [
+              "ok"
+            ]
+          },
+          "modele_charge": {
+            "type": "boolean",
+            "title": "Modele Charge"
+          },
+          "version_api": {
+            "type": "string",
+            "title": "Version Api",
+            "examples": [
+              "1.0.0"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "statut",
+          "modele_charge",
+          "version_api"
+        ],
+        "title": "Sante"
+      },
+      "Station": {
+        "properties": {
+          "code_bss": {
+            "type": "string",
+            "title": "Code Bss"
+          },
+          "derniere_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Derniere Date"
+          },
+          "niveau_m": {
+            "type": "number",
+            "title": "Niveau M",
+            "description": "Dernier niveau mesuré, en mètres"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code_bss",
+          "derniere_date",
+          "niveau_m"
+        ],
+        "title": "Station"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "OAuth2PasswordBearer": {
+        "type": "oauth2",
+        "flows": {
+          "password": {
+            "scopes": {},
+            "tokenUrl": "/v1/auth/jeton"
+          }
+        }
+      }
+    }
+  }
+}
