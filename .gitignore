@@ -10,6 +10,7 @@ coverage.xml
 # Secrets
 .env
 config/mlflow_auth.ini
+config/api_utilisateurs.json
 
 # Configuration, données et suivi des essais
 data/
@@ -18,6 +19,7 @@ logs/
 mlruns/
 reports/
 /models/
+.vscode/settings.json
 
 # Notebooks
 notebooks/mlflow.db
